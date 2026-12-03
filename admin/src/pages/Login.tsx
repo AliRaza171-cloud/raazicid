@@ -31,7 +31,10 @@ export default function Login() {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexWrap: "wrap" }}>
       <section style={{ flex: "1 1 480px", background: "var(--green-900)", color: "#fff", padding: "56px 64px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
-        <span style={{ fontSize: 20, fontWeight: 800 }}>RAAZICID</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 22, fontWeight: 800 }}>
+          <img src="/logo.png" alt="" width={56} height={56} style={{ borderRadius: 14 }} />
+          RAAZICID
+        </span>
         <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1.15 }}>From a donor's home to the families who need it most.</h1>
       </section>
       <section style={{ flex: "1 1 480px", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>

@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../auth";
 import { Button, ErrorBox, Field } from "../../components/ui";
@@ -32,6 +32,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={s.hero}>
+            <Image source={require("../../../assets/logo.png")} style={s.logo} accessibilityIgnoresInvertColors />
             <Text style={s.brand}>RAAZICID</Text>
             <Text style={s.tag}>Your extra things, delivered to the people who need them most.</Text>
           </View>
@@ -52,6 +53,7 @@ export default function LoginScreen() {
 
 const s = StyleSheet.create({
   hero: { backgroundColor: colors.primary, padding: space(7), paddingTop: space(12), gap: space(2) },
+  logo: { width: 72, height: 72, borderRadius: 18 },
   brand: { color: "#fff", fontSize: 30, fontWeight: "800" },
   tag: { color: "#D5E8E3", fontSize: 15, lineHeight: 22 },
   form: { padding: space(6), gap: space(4) },
