@@ -45,7 +45,7 @@ a:hover { color: var(--green-800); }
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 32px; background: #fff; border-bottom: 1px solid var(--line); }
 .topbar h1 { margin: 0; font-size: 22px; font-weight: 800; }
 .topbar .sub { font-size: 13px; color: var(--muted); }
-.page { padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1320px; }
+.page { padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1480px; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
 .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
@@ -218,3 +218,29 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); 
 /* the Accept / Reject bar stays at the bottom of the screen while a long list of choices scrolls past */
 .decide-footer { position: sticky; bottom: 0; z-index: 1; background: #fff; margin: 0 -18px -18px; padding: 12px 18px 18px;
   border-radius: 0 0 var(--radius) var(--radius); }
+
+/* Donation page layout: details on the left, the decision on the right */
+.detail-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+@media (min-width: 1100px) { .detail-grid { grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); } }
+.detail-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.card-title { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
+.item-layout { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 640px) { .item-layout { grid-template-columns: 1fr; } }
+.item-photos { display: flex; flex-direction: column; gap: 8px; }
+.item-photos button { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.photo-main img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; }
+.photo-main.empty { aspect-ratio: 4 / 3; border-radius: 12px; background: #f1f3ef; display: grid; place-items: center; }
+.photo-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.photo-thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.facts { display: grid; grid-template-columns: 110px 1fr; gap: 10px 14px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--muted); font-weight: 600; font-size: 13px; padding-top: 1px; }
+.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.info-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; }
+.info-card { display: flex; flex-direction: column; gap: 4px; }
+.info-card .card-title { margin-bottom: 6px; }
+.info-line { font-size: 14px; overflow-wrap: anywhere; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 14px; border-left: 2px solid var(--line); }
+.timeline li { position: relative; font-size: 14px; }
+.timeline li::before { content: ""; position: absolute; left: -26px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); border: 2px solid #fff; }
+.timeline li.last::before { background: var(--green-700); }
+.decide-panel { flex: none; }

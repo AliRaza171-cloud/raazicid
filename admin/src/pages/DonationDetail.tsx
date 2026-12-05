@@ -165,87 +165,98 @@ export default function DonationDetail() {
         {flash && <div className="flash ok" role="status">{flash}</div>}
         {error && <div className="flash bad" role="alert">{error}</div>}
 
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div className="detail-grid">
           {/* Left: what it is */}
-          <div style={{ flex: "2 1 420px", display: "flex", flexDirection: "column", gap: 20 }}>
-            <section className="card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
-                {d.photos.map((url, i) => (
-                  <button key={url} onClick={() => setZoom(url)} aria-label={`Open photo ${i + 1}`} style={{ padding: 0, border: 0, background: "none", cursor: "zoom-in" }}>
-                    <img src={url} alt={`Donation photo ${i + 1}`} style={{ width: "100%", height: 130, objectFit: "cover", borderRadius: 10, display: "block" }} />
-                  </button>
-                ))}
-              </div>
-              <dl style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: "8px 16px", margin: 0, fontSize: 14 }}>
-                {d.ai && (
-                  <>
-                    <dt className="muted">AI category</dt>
-                    <dd style={{ margin: 0 }}>
-                      {d.ai.top3.map((t) => `${catNames[t.category_id] ?? t.category_id} ${Math.round(t.p * 100)}%`).join(" · ")}
+          <div className="detail-main">
+            <section className="card">
+              <h2 className="card-title">Item</h2>
+              <div className="item-layout">
+                <div className="item-photos">
+                  {d.photos[0] && (
+                    <button className="photo-main" onClick={() => setZoom(d.photos[0])} aria-label="Open photo 1">
+                      <img src={d.photos[0]} alt="Donation photo 1" />
+                    </button>
+                  )}
+                  {d.photos.length > 1 && (
+                    <div className="photo-thumbs">
+                      {d.photos.slice(1).map((url, i) => (
+                        <button key={url} onClick={() => setZoom(url)} aria-label={`Open photo ${i + 2}`}>
+                          <img src={url} alt={`Donation photo ${i + 2}`} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {d.photos.length === 0 && <div className="photo-main empty muted small">No photo</div>}
+                </div>
+                <dl className="facts">
+                  <dt>Category</dt>
+                  <dd>
+                    {d.category.name}
+                    {d.ai && (
                       <div className={`small ${d.ai.category_id === d.category.id ? "muted" : ""}`} style={d.ai.category_id === d.category.id ? undefined : { color: "var(--warn)", fontWeight: 700 }}>
-                        {d.ai.category_id === d.category.id ? `Donor confirmed ${d.category.name}.` : `Donor chose ${d.category.name} instead.`}
+                        AI: {d.ai.top3.map((t) => `${catNames[t.category_id] ?? t.category_id} ${Math.round(t.p * 100)}%`).join(" · ")}
+                        {d.ai.category_id === d.category.id ? " · donor agreed" : ` · donor chose ${d.category.name} instead`}
                       </div>
-                    </dd>
-                  </>
-                )}
-                <dt className="muted">Quantity</dt>
-                <dd style={{ margin: 0 }}>{d.quantity}</dd>
-                {d.is_food ? (
-                  <>
-                    <dt className="muted">Food type</dt>
-                    <dd style={{ margin: 0 }}>
-                      {d.food_type === "cooked" ? "Cooked" : "Dry / packed"}
-                      {d.prepared_at ? ` · prepared ${dateTime(d.prepared_at)}` : ""}
-                    </dd>
-                  </>
-                ) : (
-                  <>
-                    <dt className="muted">Condition</dt>
-                    <dd style={{ margin: 0, textTransform: "capitalize" }}>{d.condition ?? "–"}</dd>
-                  </>
-                )}
-                {d.description && (
-                  <>
-                    <dt className="muted">Description</dt>
-                    <dd style={{ margin: 0 }}>{d.description}</dd>
-                  </>
-                )}
-                <dt className="muted">Pickup window</dt>
-                <dd style={{ margin: 0 }}>{windowText(d.pickup.from, d.pickup.to)}</dd>
-                <dt className="muted">Pickup address</dt>
-                <dd style={{ margin: 0 }}>
-                  {d.pickup.address}
-                  <div className="muted small">{d.pickup.location_path.join(" › ")}</div>
-                  <a className="small" href={`https://www.google.com/maps?q=${d.pickup.lat},${d.pickup.lng}`} target="_blank" rel="noreferrer">Open in Google Maps</a>
-                </dd>
-                <dt className="muted">Donor</dt>
-                <dd style={{ margin: 0 }}>
-                  {d.donor.full_name} · {d.donor.phone} · {d.donor.donations_count} donation{d.donor.donations_count === 1 ? "" : "s"}
-                </dd>
-                {d.ngo && (
-                  <>
-                    <dt className="muted">{d.status === "delivered" ? "Delivered to" : "Going to"}</dt>
-                    <dd style={{ margin: 0 }}>
-                      <strong>{d.ngo.name}</strong>
-                      <div className="muted small">{d.ngo.address} · {d.ngo.location_path.slice(-2).join(", ")}{d.ngo.phone ? ` · ${d.ngo.phone}` : ""}</div>
-                      {d.ngo.location_approx
-                        ? <span className="small" style={{ color: "var(--warn)" }}>Office not on the map yet: the rider should call the NGO.</span>
-                        : <a className="small" href={`https://www.google.com/maps?q=${d.ngo.lat},${d.ngo.lng}`} target="_blank" rel="noreferrer">Open in Google Maps</a>}
-                    </dd>
-                  </>
-                )}
-                {d.reject_reason && (
-                  <>
-                    <dt className="muted">Reject reason</dt>
-                    <dd style={{ margin: 0 }}>{d.reject_reason}</dd>
-                  </>
-                )}
-              </dl>
+                    )}
+                  </dd>
+                  <dt>Quantity</dt>
+                  <dd>{d.quantity}</dd>
+                  {d.is_food ? (
+                    <>
+                      <dt>Food type</dt>
+                      <dd>{d.food_type === "cooked" ? "Cooked" : "Dry / packed"}{d.prepared_at ? ` · prepared ${dateTime(d.prepared_at)}` : ""}</dd>
+                    </>
+                  ) : (
+                    <>
+                      <dt>Condition</dt>
+                      <dd style={{ textTransform: "capitalize" }}>{d.condition ?? "–"}</dd>
+                    </>
+                  )}
+                  {d.description && (
+                    <>
+                      <dt>Description</dt>
+                      <dd>{d.description}</dd>
+                    </>
+                  )}
+                  {d.reject_reason && (
+                    <>
+                      <dt>Reject reason</dt>
+                      <dd style={{ color: "var(--urgent)" }}>{d.reject_reason}</dd>
+                    </>
+                  )}
+                </dl>
+              </div>
             </section>
+
+            <div className="info-pair">
+              <section className="card info-card">
+                <h2 className="card-title">Pickup</h2>
+                <div className="info-line"><strong>{d.pickup.address}</strong></div>
+                <div className="muted small">{d.pickup.location_path.join(" › ")}</div>
+                <div className="info-line">{windowText(d.pickup.from, d.pickup.to)}</div>
+                <a className="small" href={`https://www.google.com/maps?q=${d.pickup.lat},${d.pickup.lng}`} target="_blank" rel="noreferrer">Open in Google Maps</a>
+              </section>
+              <section className="card info-card">
+                <h2 className="card-title">Donor</h2>
+                <div className="info-line"><strong>{d.donor.full_name}</strong></div>
+                <div className="info-line"><a href={`tel:${d.donor.phone}`}>{d.donor.phone}</a></div>
+                <div className="muted small">{d.donor.donations_count} donation{d.donor.donations_count === 1 ? "" : "s"} so far</div>
+              </section>
+              {d.ngo && (
+                <section className="card info-card">
+                  <h2 className="card-title">{d.status === "delivered" ? "Delivered to" : "Going to"}</h2>
+                  <div className="info-line"><strong>{d.ngo.name}</strong></div>
+                  <div className="muted small">{d.ngo.address} · {d.ngo.location_path.slice(-2).join(", ")}{d.ngo.phone ? ` · ${d.ngo.phone}` : ""}</div>
+                  {d.ngo.location_approx
+                    ? <span className="small" style={{ color: "var(--warn)" }}>Office not on the map yet: the rider should call the NGO.</span>
+                    : <a className="small" href={`https://www.google.com/maps?q=${d.ngo.lat},${d.ngo.lng}`} target="_blank" rel="noreferrer">Open in Google Maps</a>}
+                </section>
+              )}
+            </div>
 
             {d.urgency_reasons.length > 0 && (
               <section className="card">
-                <h2 style={{ margin: "0 0 4px", fontSize: 16 }}>Why it is urgent</h2>
+                <h2 className="card-title" style={{ marginBottom: 4 }}>Why it is urgent</h2>
                 <p className="muted small" style={{ margin: "0 0 10px" }}>
                   Score {d.urgency_score} / 100 · rule-based{["in_review", "accepted", "rider_assigned"].includes(d.status) ? " · rises every hour the food waits" : ""}
                 </p>
@@ -261,7 +272,7 @@ export default function DonationDetail() {
 
             {d.proofs.length > 0 && (
               <section className="card">
-                <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>Proof photos</h2>
+                <h2 className="card-title">Proof photos</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
                   {d.proofs.map((p) => (
                     <figure key={p.url + p.kind} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -284,7 +295,7 @@ export default function DonationDetail() {
 
             {d.rating && (
               <section className="card">
-                <h2 style={{ margin: "0 0 6px", fontSize: 16 }}>Donor's rating</h2>
+                <h2 className="card-title">Donor's rating</h2>
                 <div>
                   <span className="stars" aria-label={`${d.rating.score} out of 5`}>{"★".repeat(d.rating.score)}{"☆".repeat(5 - d.rating.score)}</span>{" "}
                   <strong>{d.rating.score} / 5</strong>{d.rating.rider_name ? ` for ${d.rating.rider_name}` : ""}
@@ -294,12 +305,12 @@ export default function DonationDetail() {
             )}
 
             <section className="card">
-              <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>History</h2>
-              <ol style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 10 }}>
+              <h2 className="card-title">History</h2>
+              <ol className="timeline">
                 {d.history.map((h, i) => (
-                  <li key={i}>
+                  <li key={i} className={i === d.history.length - 1 ? "last" : ""}>
                     <strong>{STATUS[h.to_status].label}</strong>
-                    {h.note ? ` · ${h.note}` : ""}
+                    {h.note ? <span style={{ color: "var(--ink-2)" }}> · {h.note}</span> : ""}
                     <div className="muted small">{dateTime(h.at)} · {h.by_name ?? "System"}</div>
                   </li>
                 ))}
