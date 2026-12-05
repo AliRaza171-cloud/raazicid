@@ -178,6 +178,18 @@ class JobRef(BaseModel):
     assigned_at: datetime
 
 
+class RatingIn(BaseModel):
+    score: int = Field(ge=1, le=5)
+    comment: Optional[str] = Field(None, max_length=500)
+
+
+class RatingOut(BaseModel):
+    score: int
+    comment: Optional[str]
+    rider_name: Optional[str] = None
+    created_at: datetime
+
+
 class DonationOut(DonationListItem):
     description: Optional[str]
     condition: Optional[Condition]
@@ -194,6 +206,8 @@ class DonationOut(DonationListItem):
     can_cancel: bool
     job: Optional[JobRef] = None          # current rider job (Phase 4)
     proofs: list[ProofPhoto] = []
+    rating: Optional[RatingOut] = None    # the donor's rating of the delivery (Phase 8)
+    can_rate: bool = False
 
 
 class DonationCounts(BaseModel):

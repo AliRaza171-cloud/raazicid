@@ -6,8 +6,8 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Category, Donation, FraudFlag, Job, Ngo, RiderPing, RiderProfile, User
-from app.models.enums import ImageKind, JobStatus, RiderStatus, Role, Severity
+from app.models import Category, Donation, Job, Ngo, RiderPing, RiderProfile, User
+from app.models.enums import ImageKind, JobStatus, RiderStatus, Role
 from app.schemas.jobs import AdminTrackingItem, JobOut, LatLng, Place, RiderOption, ScoreReason, TrackingOut, TrackingRider
 from app.services.accounts import notify
 from app.services.donations import ref
@@ -24,10 +24,6 @@ PK_TZ = timezone(timedelta(hours=5))
 def notify_admins(db: Session, type_: str, title: str, body: str, data: dict) -> None:
     for admin in db.scalars(select(User).where(User.role == Role.admin, User.is_active.is_(True))):
         notify(db, admin, type_, title, body, data)
-
-
-def raise_flag(db: Session, rule: str, severity: Severity, entity_type: str, entity_id, evidence: dict) -> None:
-    db.add(FraudFlag(rule_code=rule, severity=severity, entity_type=entity_type, entity_id=entity_id, evidence=evidence))
 
 
 def active_jobs(db: Session, rider_id) -> int:

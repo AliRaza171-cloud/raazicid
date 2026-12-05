@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import LocationSelect from "../components/LocationSelect";
 import { PageHeader } from "../components/Layout";
 import { api, type Category, type DonationItem, type DonationStatus } from "../lib/api";
@@ -23,7 +23,9 @@ const PAGE = 20;
 
 export default function Donations() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<DonationStatus | "all">("in_review");
+  const [params] = useSearchParams();
+  const startTab = TABS.find((t) => t.key === params.get("status"))?.key ?? "in_review";
+  const [tab, setTab] = useState<DonationStatus | "all">(startTab);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState("");

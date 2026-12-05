@@ -8,12 +8,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import api_error
-from app.models import Category, Donation, Job, Location, Ngo, StatusChange, User
+from app.models import Category, Donation, Job, Location, Ngo, Rating, StatusChange, User
 from app.models.enums import DonationStatus as S
 from app.models.enums import ImageKind, JobStatus
 from app.schemas.donations import (
     AiSuggestion, CategoryRef, DonationListItem, DonationOut, DonorRef, HistoryItem, JobRef, Pickup, ProofPhoto,
-    UrgencyReason,
+    RatingOut, UrgencyReason,
 )
 from app.services.accounts import notify
 from app.services.geo import distance_km
@@ -143,7 +143,17 @@ def donation_out(db: Session, d: Donation) -> DonationOut:
         can_cancel=d.status in CANCELLABLE,
         job=_job_ref(db, d),
         proofs=_proofs(db, d, ngo),
+        rating=_rating(db, d),
+        can_rate=d.status == S.delivered and _rating(db, d) is None,
     )
+
+
+def _rating(db: Session, d: Donation) -> Optional[RatingOut]:
+    r = db.scalar(select(Rating).where(Rating.donation_id == d.id).limit(1))
+    if r is None:
+        return None
+    rider = db.get(User, r.rider_id)
+    return RatingOut(score=r.score, comment=r.comment, rider_name=rider.full_name if rider else None, created_at=r.created_at)
 
 
 def current_job(db: Session, d: Donation) -> Optional[Job]:

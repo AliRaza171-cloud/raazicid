@@ -474,9 +474,31 @@ and need levels without a written answer.
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/suggestions?province_id=` | anyone | Top 3–5 categories needed now, with reasons |
-| GET / POST / PATCH | `/admin/seasonal-rules` | admin | Rules editor |
-| GET | `/admin/seasonal/forecast?province_id=` | admin | 12-month need grid |
-| GET | `/admin/flags?status=open` · POST `/admin/flags/{id}/decision` | admin | Fraud flags |
-| GET | `/admin/analytics/summary` | admin | Dashboard numbers |
-| POST | `/donations/{id}/rating` | donor | `{ "score": 5, "comment": "…" }` |
+| GET | `/suggestions?province_id=` | any logged-in user | Top 3–5 categories needed now, with reasons. No `province_id`: the user's home province |
+| GET · POST · PATCH `/{id}` | `/admin/seasonal-rules` | admin | Rules editor. Switch a rule off with `{ "is_active": false }` |
+| GET | `/admin/seasonal/forecast?province_id=&year=` | admin | 12-month grid (0–10 per category and month), upcoming Islamic events, `now` |
+| GET | `/admin/flags?status=open\|dismissed\|action_taken\|all` | admin | Flag queue with the person, donation and evidence; `counts`, `rules` |
+| POST | `/admin/flags/{id}/decision` | admin | `{ "action": "dismiss" \| "warn" \| "suspend", "note": "…" }` |
+| POST | `/admin/flags/people/{user_id}/reactivate` | admin | Turn a suspended donor's account back on (riders: Riders page) |
+| GET | `/admin/analytics/summary` | admin | Dashboard numbers: to-do counts, KPIs, 12 weekly points, by item, top cities, ratings |
+| POST | `/donations/{id}/rating` | donor | `{ "score": 5, "comment": "…" }` once, after delivery. Returns the donation with `rating` |
+
+**Seasonal rules.** Either Gregorian months (`start_month`–`end_month`, may wrap: 12–2 is Dec to Feb) or an
+Islamic month (`hijri_month`, 9 = Ramadan). With `days_before_event` the rule counts down to the month's event
+(Eid al-Fitr = 1 Shawwal, Eid al-Adha = 10 Dhu al-Hijjah). Islamic dates use the tabular calendar and can be
+1–2 days off the moon-sighted date. Suggestion score = season (weight × 10 now, × 6 if it starts within 21 days)
++ the province's highest need level (urgent 40, high 25, some 10).
+
+**Fraud rules** (`services/fraud.py`): `far_from_pickup`, `far_from_ngo` (photo > 1 km away), `too_fast`
+(over 80 km/h for 2 km+), `reused_photo` (same link for another donation), `burst` (> 5 donations in an hour),
+`low_rating` (1–2 stars). One open flag per rule and thing. Suspend = rider status `suspended` (as on the Riders
+page) or, for a donor, account off and logged out.
+
+```json
+// GET /suggestions
+{ "province": { "id": "…", "name": "Sindh" }, "date": "2027-01-25",
+  "items": [ { "category_id": 6, "slug": "hygiene", "name": "Hygiene items", "score": 40,
+               "reasons": [ { "kind": "need", "why": "Urgent need in Lyari: Flood alert in the area" } ] },
+             { "category_id": 4, "slug": "blankets", "name": "Blankets", "score": 30,
+               "reasons": [ { "kind": "season", "why": "Winter: Dec to Feb" } ] } ] }
+```

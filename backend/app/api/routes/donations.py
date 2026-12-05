@@ -11,13 +11,15 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_current_user, require_roles
 from app.core.errors import api_error
 from app.db.session import get_db
-from app.models import Category, Donation, DonationImage, Job, StatusChange, User
-from app.models.enums import DonationStatus, ImageKind, Role
-from app.schemas.donations import DonationIn, DonationList, DonationOut
+from app.models import Category, Donation, DonationImage, Job, Rating, RiderProfile, StatusChange, User
+from app.models.enums import DonationStatus, ImageKind, JobStatus, Role, Severity
+from app.schemas.donations import DonationIn, DonationList, DonationOut, RatingIn
 from app.schemas.jobs import TrackingOut
 from app.services.donations import (
     ACTIVE, CANCELLABLE, DONE, change_status, check_location, current_job, donation_out, list_item,
 )
+from app.services.accounts import notify
+from app.services.fraud import check_burst, check_reused_photo, raise_flag
 from app.services.jobs import tracking
 from app.services.ngos import nearest_food_ngo_km
 from app.services.urgency import food_urgency
@@ -55,7 +57,9 @@ def create_donation(body: DonationIn, user: User = Depends(donor_only), db: Sess
     db.add(d)
     db.flush()
     for url in body.photo_urls:
+        check_reused_photo(db, url, user.id, d.id, "donation", d.id, Severity.low)
         db.add(DonationImage(donation_id=d.id, kind=ImageKind.donor_photo, url=url, uploaded_by=user.id))
+    check_burst(db, user.id)
     db.add(StatusChange(donation_id=d.id, from_status=None, to_status=DonationStatus.in_review, changed_by=user.id,
                         note="Created by donor"))
     db.commit()
@@ -114,3 +118,34 @@ def track(donation_id: uuid.UUID, user: User = Depends(get_current_user), db: Se
     """Where the rider is now. The donor app and admin refresh this every 15 s."""
     d = _get_visible(db, donation_id, user)
     return tracking(db, d, current_job(db, d))
+
+
+@router.post("/{donation_id}/rating", response_model=DonationOut)
+def rate_delivery(donation_id: uuid.UUID, body: RatingIn, user: User = Depends(donor_only), db: Session = Depends(get_db)):
+    """The donor rates the rider once, after delivery. Updates the rider's average; 1-2 stars raise a flag."""
+    d = _get_visible(db, donation_id, user)
+    if d.status != DonationStatus.delivered:
+        raise api_error(409, "not_delivered", "You can rate the rider after the items are delivered")
+    if db.scalar(select(Rating.id).where(Rating.donation_id == d.id).limit(1)):
+        raise api_error(409, "already_rated", "You have already rated this delivery")
+    job = db.scalar(select(Job).where(Job.donation_id == d.id, Job.status == JobStatus.delivered)
+                    .order_by(Job.delivered_at.desc()).limit(1))
+    if job is None:
+        raise api_error(409, "no_rider", "No rider delivered this donation")
+    comment = (body.comment or "").strip() or None
+    db.add(Rating(donation_id=d.id, rater_id=user.id, rider_id=job.rider_id, score=body.score, comment=comment))
+    db.flush()
+    avg = db.scalar(select(func.avg(Rating.score)).where(Rating.rider_id == job.rider_id))
+    rp = db.get(RiderProfile, job.rider_id)
+    if rp is not None and avg is not None:
+        rp.rating_avg = round(float(avg), 2)
+    rider = db.get(User, job.rider_id)
+    if rider is not None:
+        notify(db, rider, "rated", f"New rating: {body.score} / 5", comment or f"For \"{d.title}\"",
+               {"donation_id": str(d.id), "job_id": str(job.id)})
+    if body.score <= 2:
+        raise_flag(db, "low_rating", Severity.low, "job", job.id,
+                   {"score": body.score, "comment": comment, "donation_id": str(d.id), "rider_id": str(job.rider_id)})
+    db.commit()
+    db.refresh(d)
+    return donation_out(db, d)

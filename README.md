@@ -196,6 +196,6 @@ These figures are a few years old, so they are shown on their own and never chan
 - [x] Phase 5 — AI: photo classifier (PyTorch), rider score, urgency v2, Claude document check
 - [x] Phase 6A — needs by area, disaster alerts (GDACS, HDX, AI web scan), recommended donations per disaster
 - [x] Phase 6B — report library, RAG need finder (hybrid search + Claude with citations), appeals, notifications
-- [ ] Phase 7 — seasonal suggestions
-- [ ] Phase 8 — analytics, fraud flags, ratings
+- [x] Phase 7 — seasonal suggestions (Islamic calendar, 12-month plan, rules editor, 'Most needed now' in the app)
+- [x] Phase 8 — analytics dashboard, fraud flags (6 rules, warn / suspend), donor ratings of riders
 - [ ] Phase 9 — testing, evaluation, deployment

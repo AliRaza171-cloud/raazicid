@@ -1,9 +1,9 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useCallback, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
-import { api, type Appeal, type DisasterAlert, type DonationListItem } from "../../api";
+import { api, type Appeal, type DisasterAlert, type DonationListItem, type SuggestionsOut } from "../../api";
 import { useAuth } from "../../auth";
-import { Button, Card, ComingIn, ErrorBox, Screen } from "../../components/ui";
+import { Button, Card, ErrorBox, Screen } from "../../components/ui";
 import { STATUS, shortDate } from "../../status";
 import { colors } from "../../theme";
 
@@ -14,6 +14,7 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [alert, setAlert] = useState<DisasterAlert | null>(null);
   const [appeal, setAppeal] = useState<Appeal | null>(null);
+  const [needed, setNeeded] = useState<SuggestionsOut | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -37,6 +38,10 @@ export default function HomeScreen() {
       api<Appeal[]>("/appeals/active")
         .then((list) => setAppeal(list[0] ?? null))
         .catch(() => setAppeal(null));
+      // Phase 7: most needed now in my province (season, Islamic events, need data)
+      api<SuggestionsOut>("/suggestions")
+        .then(setNeeded)
+        .catch(() => setNeeded(null));
     }, [user]),
   );
 
@@ -106,8 +111,33 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
+      {needed && needed.items.length ? (
+        <View style={{ gap: 8 }}>
+          <Text style={{ fontSize: 16, fontWeight: "800", color: colors.ink }}>
+            Most needed now{needed.province ? ` in ${needed.province.name}` : ""}
+          </Text>
+          <Card>
+            <View style={{ gap: 14 }}>
+              {needed.items.slice(0, 4).map((s, i) => (
+                <Pressable key={s.category_id} accessibilityRole="button" accessibilityHint={`Donate ${s.name.toLowerCase()}`}
+                  onPress={() => navigation.navigate("Donate", { categoryId: s.category_id, forText: `${s.name} (${s.reasons[0]?.why ?? "most needed now"})` })}
+                  style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ color: colors.primaryDark, fontWeight: "800" }}>{i + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: "800", color: colors.ink }}>{s.name}</Text>
+                    <Text style={{ fontSize: 12, color: colors.muted }} numberOfLines={2}>{s.reasons[0]?.why}</Text>
+                  </View>
+                  <Text style={{ color: colors.primary, fontWeight: "800" }}>Give ›</Text>
+                </Pressable>
+              ))}
+            </View>
+          </Card>
+        </View>
+      ) : null}
+
       <Button label="What is needed where" variant="outline" onPress={() => navigation.navigate("Needs")} />
-      <ComingIn phase={7} what="'Most needed now' seasonal card." />
     </Screen>
   );
 }

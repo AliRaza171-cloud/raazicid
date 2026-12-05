@@ -16,7 +16,8 @@ from app.models.enums import DonationStatus, ImageKind, JobStatus, RiderStatus, 
 from app.schemas.jobs import AvailabilityIn, JobList, JobOut, PingIn, ProofIn, ReasonIn, RiderSummary
 from app.services.donations import change_status
 from app.services.geo import distance_km
-from app.services.jobs import ACTIVE_JOB, FAR_KM, active_jobs, done_counts, job_out, notify_admins, raise_flag
+from app.services.fraud import check_reused_photo, check_too_fast, raise_flag
+from app.services.jobs import ACTIVE_JOB, FAR_KM, active_jobs, done_counts, job_out, notify_admins
 
 router = APIRouter(prefix="/rider", tags=["rider"])
 
@@ -108,6 +109,7 @@ def decline_job(job_id: uuid.UUID, body: ReasonIn, rider: User = Depends(approve
 
 
 def _save_proof(db: Session, job: Job, rider: User, d: Donation, kind: ImageKind, body: ProofIn) -> None:
+    check_reused_photo(db, body.photo_url, rider.id, d.id, "job", job.id, Severity.high)
     db.add(DonationImage(donation_id=d.id, kind=kind, url=body.photo_url, uploaded_by=rider.id, lat=body.lat, lng=body.lng))
     _record_ping(db, job, rider, body.lat, body.lng)
 
@@ -150,6 +152,7 @@ def delivered(job_id: uuid.UUID, body: ProofIn, rider: User = Depends(approved_r
                        {"distance_km": round(far, 2), "donation_id": str(d.id), "ngo_id": str(ngo.id), "rider_id": str(rider.id)})
     job.status = JobStatus.delivered
     job.delivered_at = datetime.now(timezone.utc)
+    check_too_fast(db, job, d, ngo)
     change_status(db, d, DonationStatus.delivered, rider, body.note or f"Delivered to {ngo.name if ngo else 'the NGO'}")
     db.commit()
     return job_out(db, job)

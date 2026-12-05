@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import (admin_donations, admin_riders, ai, alerts, appeals, auth, deprivation, donations, health, me, needs, ngos, reference,
-                            reports, rider)
+from app.api.routes import (admin_donations, admin_riders, ai, alerts, analytics, appeals, auth, deprivation, donations, flags, health, me,
+                            needs, ngos, reference, reports, rider, seasonal)
 from app.core.config import settings
 from app.scheduler import start as start_scheduler
 from app.services.rag.embed import warm_up as warm_up_embeddings
@@ -52,6 +52,9 @@ app.include_router(alerts.router, prefix=API_PREFIX)
 app.include_router(reports.router, prefix=API_PREFIX)
 app.include_router(appeals.router, prefix=API_PREFIX)
 app.include_router(deprivation.router, prefix=API_PREFIX)
+app.include_router(seasonal.router, prefix=API_PREFIX)
+app.include_router(flags.router, prefix=API_PREFIX)
+app.include_router(analytics.router, prefix=API_PREFIX)
 
 # Phase 3+: donations, NGOs
 # Phase 4+: jobs, tracking, notifications

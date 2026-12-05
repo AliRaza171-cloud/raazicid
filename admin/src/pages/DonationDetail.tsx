@@ -276,6 +276,17 @@ export default function DonationDetail() {
               </section>
             )}
 
+            {d.rating && (
+              <section className="card">
+                <h2 style={{ margin: "0 0 6px", fontSize: 16 }}>Donor's rating</h2>
+                <div>
+                  <span className="stars" aria-label={`${d.rating.score} out of 5`}>{"★".repeat(d.rating.score)}{"☆".repeat(5 - d.rating.score)}</span>{" "}
+                  <strong>{d.rating.score} / 5</strong>{d.rating.rider_name ? ` for ${d.rating.rider_name}` : ""}
+                </div>
+                {d.rating.comment && <p style={{ margin: "6px 0 0" }}>"{d.rating.comment}"</p>}
+              </section>
+            )}
+
             <section className="card">
               <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>History</h2>
               <ol style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 10 }}>

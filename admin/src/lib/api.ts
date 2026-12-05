@@ -226,6 +226,8 @@ export interface Donation extends DonationItem {
   can_cancel: boolean;
   job: { id: string; status: JobStatus; rider_id: string; rider_name: string; rider_phone: string; vehicle: string; assigned_at: string } | null;
   proofs: { kind: "pickup_proof" | "delivery_proof"; url: string; lat: number | null; lng: number | null; distance_km: number | null; at: string }[];
+  rating?: { score: number; comment: string | null; rider_name: string | null; created_at: string } | null;
+  can_rate?: boolean;
 }
 
 export type JobStatus = "assigned" | "accepted" | "declined" | "picked_up" | "delivered" | "cancelled";
@@ -577,4 +579,96 @@ export interface Appeal {
   ends_at: string | null;
   live: boolean;
   reached: number;
+}
+
+// ---------- Phase 7: seasonal suggestions ----------
+export interface Suggestion {
+  category_id: number;
+  slug: string;
+  name: string;
+  score: number;
+  reasons: { kind: "season" | "need"; why: string }[];
+}
+
+export interface SuggestionsOut {
+  province: { id: string; name: string } | null;
+  date: string;
+  items: Suggestion[];
+}
+
+export interface SeasonalRule {
+  id: string;
+  name: string;
+  category_id: number;
+  category: string;
+  start_month: number | null;
+  end_month: number | null;
+  hijri_month: number | null;
+  days_before_event: number | null;
+  province_id: string | null;
+  province: string | null;
+  weight: number;
+  is_active: boolean;
+  when: string;
+  active_now: boolean;
+}
+
+export interface Forecast {
+  year: number;
+  province: string | null;
+  months: string[];
+  rows: { category_id: number; name: string; values: number[]; peak_months: string[]; rules: string[] }[];
+  events: { name: string; date: string }[];
+  hijri_note: string;
+  now: Suggestion[];
+}
+
+// ---------- Phase 8: fraud flags, analytics ----------
+export type FlagState = "open" | "dismissed" | "action_taken";
+
+export interface FraudFlagItem {
+  id: string;
+  rule_code: string;
+  rule: string;
+  severity: "low" | "medium" | "high";
+  status: FlagState;
+  entity_type: "job" | "donation" | "user";
+  entity_id: string;
+  evidence: Record<string, unknown>;
+  created_at: string;
+  person: { id: string; name: string; phone: string; role: "donor" | "rider" | "admin"; is_active: boolean; suspended: boolean } | null;
+  donation: { id: string; ref: string; title: string; status: string } | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  note: string | null;
+  earlier_flags: number;
+}
+
+export interface FlagList {
+  items: FraudFlagItem[];
+  total: number;
+  counts: { open: number; dismissed: number; action_taken: number; high_open: number };
+  rules: Record<string, string>;
+}
+
+export interface Analytics {
+  generated_at: string;
+  donations: {
+    total: number;
+    by_status: Record<string, number>;
+    last_30_days: number;
+    delivered_30_days: number;
+    items_delivered: number;
+    food_delivered: number;
+    avg_hours_to_deliver: number | null;
+    avg_trip_minutes: number | null;
+  };
+  people: { donors: number; riders_approved: number; riders_pending: number; riders_available: number };
+  ngos: { active: number; phone_confirmed: number; received_90_days: number };
+  ratings: { count: number; average: number | null; by_score: Record<string, number> };
+  flags: { open: number; high: number; by_severity: Record<string, number> };
+  to_do: { donations_to_review: number; waiting_for_rider: number; riders_to_approve: number; alerts_to_check: number; flags_open: number };
+  weekly: { week: string; created: number; delivered: number }[];
+  by_category: { category_id: number; name: string; created: number; delivered: number; items: number }[];
+  top_cities: { name: string; donations: number }[];
 }

@@ -1,6 +1,6 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { api, type Donation } from "../../api";
 import { Button, ErrorBox } from "../../components/ui";
 import { STATUS, dateTime, windowText } from "../../status";
@@ -14,6 +14,9 @@ export default function DonationDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState("");
+  const [rating, setRating] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -27,6 +30,20 @@ export default function DonationDetailScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const rate = async () => {
+    setRating(true);
+    try {
+      setD(await api<Donation>(`/donations/${params.id}/rating`, {
+        method: "POST", body: JSON.stringify({ score: stars, comment: comment.trim() || null }),
+      }));
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setRating(false);
+    }
+  };
 
   const cancel = () =>
     Alert.alert("Cancel this donation?", "We will not pick it up.", [
@@ -117,6 +134,34 @@ export default function DonationDetailScreen() {
           <Text style={{ color: colors.ink2 }}>
             Our rider gave your donation to {d.ngo?.name ?? "the NGO"}, who will pass it on to people in need.
           </Text>
+        </View>
+      ) : null}
+
+      {d.can_rate && d.job ? (
+        <View style={st.card}>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>How was {d.job.rider_name}?</Text>
+          <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="adjustable" accessibilityLabel={`Rating, ${stars} of 5 stars`}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Pressable key={n} onPress={() => setStars(n)} accessibilityRole="button" accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`}
+                hitSlop={6} style={{ padding: 2 }}>
+                <Text style={{ fontSize: 32, color: n <= stars ? "#F2A600" : colors.line2 }}>★</Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextInput value={comment} onChangeText={setComment} maxLength={500} placeholder="Anything to add? (optional)"
+            placeholderTextColor={colors.muted} multiline
+            style={{ borderWidth: 1, borderColor: colors.line2, borderRadius: 12, padding: 12, minHeight: 60, color: colors.ink, textAlignVertical: "top" }} />
+          <Button label="Send rating" onPress={rate} loading={rating} disabled={stars === 0} />
+        </View>
+      ) : null}
+
+      {d.rating ? (
+        <View style={st.card}>
+          <Text style={{ fontWeight: "800", color: colors.ink }}>Your rating{d.rating.rider_name ? ` for ${d.rating.rider_name}` : ""}</Text>
+          <Text style={{ fontSize: 22, color: "#F2A600" }} accessibilityLabel={`${d.rating.score} of 5 stars`}>
+            {"★".repeat(d.rating.score)}<Text style={{ color: colors.line2 }}>{"★".repeat(5 - d.rating.score)}</Text>
+          </Text>
+          {d.rating.comment ? <Text style={{ color: colors.ink2 }}>"{d.rating.comment}"</Text> : null}
         </View>
       ) : null}
 

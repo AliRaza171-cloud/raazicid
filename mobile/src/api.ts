@@ -193,6 +193,8 @@ export interface Donation extends DonationListItem {
   can_cancel: boolean;
   job: { id: string; status: JobStatus; rider_id: string; rider_name: string; rider_phone: string; vehicle: string; assigned_at: string } | null;
   proofs: { kind: "pickup_proof" | "delivery_proof"; url: string; lat: number | null; lng: number | null; distance_km: number | null; at: string }[];
+  rating?: { score: number; comment: string | null; rider_name: string | null; created_at: string } | null;   // Phase 8
+  can_rate?: boolean;
 }
 
 export type JobStatus = "assigned" | "accepted" | "declined" | "picked_up" | "delivered" | "cancelled";
@@ -339,4 +341,19 @@ export interface AppNotification {
   data: Record<string, any>;
   created_at: string;
   read: boolean;
+}
+
+// Phase 7: "Most needed now" on the home screen
+export interface Suggestion {
+  category_id: number;
+  slug: string;
+  name: string;
+  score: number;
+  reasons: { kind: "season" | "need"; why: string }[];
+}
+
+export interface SuggestionsOut {
+  province: { id: string; name: string } | null;
+  date: string;
+  items: Suggestion[];
 }
