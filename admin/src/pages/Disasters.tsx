@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppealForm from "../components/AppealForm";
 import { PageHeader } from "../components/Layout";
@@ -63,8 +63,8 @@ export default function Disasters() {
         {flash && <div className="flash ok" role="status">{flash}</div>}
         {error && <div className="flash bad" role="alert">{error}</div>}
 
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <section className="card" style={{ flex: "2 1 460px", padding: 0, overflowX: "auto" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <section className="card" style={{ padding: 0, overflowX: "auto" }}>
             {alerts === null ? (
               <p style={{ padding: 18 }} className="muted">Loading alerts…</p>
             ) : alerts.length === 0 ? (
@@ -113,6 +113,11 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
   const [busy, setBusy] = useState(false);
   const [finding, setFinding] = useState<string | null>(null);   // city being searched for NGOs
   const [tab, setTab] = useState<PanelTab>("overview");
+  const box = useRef<HTMLElement>(null);
+  const loaded = a !== null;
+  useEffect(() => {
+    if (loaded) box.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loaded]);
 
   useEffect(() => {
     api<Alert>(`/admin/alerts/${id}`).then(setA).catch((e) => setError(e.message));
@@ -164,10 +169,10 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
   };
 
   return (
-    <aside className="card alert-panel" aria-label="Alert details">
+    <aside className="card alert-panel" aria-label="Alert details" ref={box}>
       <div className="alert-panel-head">
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-          <div style={{ marginRight: "auto" }}>
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+          <div style={{ marginRight: "auto", minWidth: 260 }}>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
               <span className={`chip ${SEVERITY[a.severity].chip}`}>{SEVERITY[a.severity].label}</span>
               <span className={`chip ${ALERT_STATUS[a.status].chip}`}>{ALERT_STATUS[a.status].label}</span>
@@ -178,9 +183,7 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
               {a.places.map((p) => p.name).join(", ") || "Place not known"} · started {date(a.started_at ?? a.created_at)} · found {dateTime(a.created_at)}
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close" style={{ border: 0, background: "none", fontSize: 22, cursor: "pointer", lineHeight: 1 }}>×</button>
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {a.status !== "confirmed" && a.status !== "handled" && (
             <button className="btn small" disabled={busy} onClick={() => status("confirmed", `Confirmed: ${a.title}. Donors can see it now.`)}>Confirm</button>
           )}
@@ -189,6 +192,8 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
           {(a.status === "dismissed" || a.status === "handled") && (
             <button className="btn small ghost" disabled={busy} onClick={() => status("unconfirmed", "Reopened")}>Reopen</button>
           )}
+            <button className="btn small ghost" onClick={onClose} aria-label="Close details">Close</button>
+          </div>
         </div>
         <div className="panel-tabs" role="tablist" aria-label="Alert sections">
           {tabs.map((t) => (
@@ -201,7 +206,8 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
 
       <div className="panel-body" role="tabpanel">
         {tab === "overview" && (
-          <>
+          <div className="panel-cols">
+            <div className="panel-col">
             {a.status === "unconfirmed" && (
               <div className="flash" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>
                 Found automatically. Open the sources, then confirm it or dismiss it. Unconfirmed alerts count for less on the needs map and donors do not see them.
@@ -219,6 +225,8 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
                 ))}
               </div>
             )}
+            </div>
+            <div className="panel-col">
             {a.sources.length > 0 && (
               <div>
                 <label style={{ margin: 0 }}>Sources</label>
@@ -237,7 +245,8 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
               <button className="panel-jump" onClick={() => setTab("amounts")}><b>{a.needs.length}</b><span>amounts set</span></button>
               <button className="panel-jump" onClick={() => setTab("ngos")}><b>{groups.length}</b><span>NGOs nearby</span></button>
             </div>
-          </>
+            </div>
+          </div>
         )}
 
         {tab === "send" && <Recommended alert={a} editable={open} onSaved={(x) => { setA(x); onChanged("Added to what is needed"); }} />}
@@ -252,7 +261,7 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
               Drop donations for this disaster at these NGOs' offices: they give them to the affected families. Only NGOs that take what this
               disaster needs are listed. <span style={{ color: "var(--urgent)", fontWeight: 700 }}>Red</span> = working in the affected districts (OCHA 3W).
             </p>
-            {groups.length > 0 ? groups.map((g) => <NgoGroup key={g.name} g={g} />) : (
+            {groups.length > 0 ? <div className="ngo-grid">{groups.map((g) => <NgoGroup key={g.name} g={g} />)}</div> : (
               <p className="muted small" style={{ margin: 0 }}>We know no NGO in these places yet.</p>
             )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -295,7 +304,7 @@ function NgoGroup({ g }: { g: NgoGroupT }) {
     <div className="ngo-row" style={{ borderLeftColor: g.active ? "var(--urgent)" : "var(--line-2)" }}>
       <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
         <strong>{g.name}</strong>
-        {g.checked ? <span className="chip ok" style={{ height: 20, fontSize: 11 }}>✓ Checked</span> : null}
+        {g.checked ? <span className="chip ok" style={{ minHeight: 20, fontSize: 11 }}>✓ Checked</span> : null}
         {one?.phone && <span className="muted small">{one.phone}</span>}
       </div>
       <span className="small">{takesAll ? "Takes: items not confirmed yet (call them)" : `Takes: ${g.takes.join(", ").toLowerCase()}`}</span>
@@ -422,8 +431,9 @@ function Recommended({ alert, editable, onSaved }: { alert: Alert; editable: boo
               <span className="chip" style={WHEN[when].style}>{WHEN[when].title}</span>
               <span className="muted small">{WHEN[when].sub}</span>
             </div>
+            <div className="rec-grid">
             {group.map((r) => (
-              <div key={r.category_id} style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid var(--line)", borderRadius: 10, padding: "8px 10px" }}>
+              <div key={r.category_id} style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px", background: "#fff" }}>
                 <div style={{ flex: 1 }}>
                   <strong>{r.name}</strong>
                   {r.quantity ? <span className="muted small"> · about {r.quantity.toLocaleString()} ({r.per_family} per family)</span> : null}
@@ -433,6 +443,7 @@ function Recommended({ alert, editable, onSaved }: { alert: Alert; editable: boo
                   : editable ? <button className="btn ghost small" disabled={busy} onClick={() => add([r.category_id])}>Add</button> : null}
               </div>
             ))}
+            </div>
           </div>
         );
       })}
@@ -474,8 +485,9 @@ function NeedsTable({ alert, cats, editable, onSaved }: { alert: Alert; cats: Ca
         <p className="muted small" style={{ margin: "2px 0 0" }}>Suggested from the type of disaster and the families affected. Change it when the field team reports back. Empty = amount not known yet.</p>
       </div>
       {rows.length === 0 && <p className="muted small" style={{ margin: 0 }}>Nothing listed yet.</p>}
+      <div className="amounts">
       {rows.map((r, i) => (
-        <div key={r.category_id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div key={r.category_id} className="amount-row">
           <span style={{ flex: 1 }}>{name(r.category_id)}</span>
           {r.pledged > 0 && <span className="muted small">{r.pledged} pledged</span>}
           <input className="input" style={{ width: 110, height: 36 }} inputMode="numeric" aria-label={`${name(r.category_id)} needed`} disabled={!editable}
@@ -484,7 +496,7 @@ function NeedsTable({ alert, cats, editable, onSaved }: { alert: Alert; cats: Ca
         </div>
       ))}
       {editable && (
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, paddingTop: 10 }}>
           <select className="select" style={{ flex: 1 }} value={add} onChange={(e) => setAdd(e.target.value)} aria-label="Add a category">
             <option value="">Add a category…</option>
             {unused.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -493,6 +505,7 @@ function NeedsTable({ alert, cats, editable, onSaved }: { alert: Alert; cats: Ca
           <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
         </div>
       )}
+      </div>
       {error && <div className="flash bad" role="alert">{error}</div>}
     </section>
   );

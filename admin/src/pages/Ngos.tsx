@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import LocationSelect from "../components/LocationSelect";
 import { PageHeader } from "../components/Layout";
@@ -147,8 +147,12 @@ export default function Ngos() {
         {flash && <div className="flash ok" role="status">{flash}</div>}
         {error && <div className="flash bad" role="alert">{error}</div>}
 
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <section className="card" style={{ flex: "2 1 520px", padding: 0, overflowX: "auto" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {editing && (
+            <NgoPanel key={editing.mode === "edit" ? editing.ngo.id : "new"} editing={editing} cats={cats}
+              onClose={() => setEditing(null)} onSaved={saved} />
+          )}
+          <section className="card" style={{ padding: 0, overflowX: "auto" }}>
             {ngos === null ? (
               <p style={{ padding: 18 }} className="muted">Loading NGOs…</p>
             ) : ngos.length === 0 ? (
@@ -185,7 +189,7 @@ export default function Ngos() {
                         <div style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-start" }}>
                           <CheckChip done={!!n.phone_confirmed_at} yes="Confirmed by phone" no="Not called yet" />
                           <CheckChip done={!!n.ban_checked_at} yes="Not on banned lists" no="Banned lists not checked" />
-                          {n.registration && <span className="chip ok" style={{ height: 20, fontSize: 11 }}>{n.registration}</span>}
+                          {n.registration && <span className="chip ok" style={{ minHeight: 20, fontSize: 11 }}>{n.registration}</span>}
                         </div>
                         <div className="muted small" style={{ marginTop: 3 }}>{n.items_30d} donations / 30 days</div>
                       </td>
@@ -199,11 +203,6 @@ export default function Ngos() {
               </table>
             )}
           </section>
-
-          {editing && (
-            <NgoPanel key={editing.mode === "edit" ? editing.ngo.id : "new"} editing={editing} cats={cats}
-              onClose={() => setEditing(null)} onSaved={saved} />
-          )}
         </div>
       </main>
     </>
@@ -218,6 +217,10 @@ function NgoPanel({ editing, cats, onClose, onSaved }: {
 }) {
   const start = editing.mode === "edit" ? editing.ngo : null;
   const preset = editing.mode === "new" ? editing.place : undefined;
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
   const [name, setName] = useState(start?.name ?? "");
   const [locationId, setLocationId] = useState<string | null>(start?.location_id ?? preset?.id ?? null);
   const [changeLocation, setChangeLocation] = useState(!start && !preset);
@@ -268,7 +271,7 @@ function NgoPanel({ editing, cats, onClose, onSaved }: {
   };
 
   return (
-    <aside className="card" style={{ flex: "1 1 360px", display: "flex", flexDirection: "column", gap: 14 }} aria-label="NGO details">
+    <aside className="card" ref={box} style={{ display: "flex", flexDirection: "column", gap: 14, scrollMarginTop: 16 }} aria-label="NGO details">
       <div style={{ display: "flex", alignItems: "center" }}>
         <h2 style={{ margin: 0, fontSize: 18, marginRight: "auto" }}>{start ? start.name : preset ? `Add an NGO in ${preset.path.slice(-1)[0] ?? "this place"}` : "Add an NGO"}</h2>
         <button onClick={onClose} aria-label="Close" style={{ border: 0, background: "none", fontSize: 22, cursor: "pointer" }}>×</button>
@@ -310,7 +313,8 @@ function NgoPanel({ editing, cats, onClose, onSaved }: {
           Only the city centre is known. Drop the pin on their office, or the first rider's delivery will set it.
         </div>
       )}
-      <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <form onSubmit={submit} className="form-2col">
+        <div className="form-col">
         <div>
           <label htmlFor="nname">Name</label>
           <input id="nname" className="input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} placeholder="Hyderabad Welfare Trust" />
@@ -333,10 +337,6 @@ function NgoPanel({ editing, cats, onClose, onSaved }: {
         <div>
           <label htmlFor="naddr">Office address</label>
           <input id="naddr" className="input" value={address} onChange={(e) => setAddress(e.target.value)} required minLength={3} placeholder="Latifabad Unit 7, near the post office" />
-        </div>
-        <div>
-          <label>Where is the office?</label>
-          <PinPicker value={pinAt} centre={centre} address={address} onChange={(at) => setCoords(`${at.lat}, ${at.lng}`)} />
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 140px" }}>
@@ -365,6 +365,12 @@ function NgoPanel({ editing, cats, onClose, onSaved }: {
         <label style={{ display: "flex", gap: 8, alignItems: "center", margin: 0 }}>
           <input type="checkbox" checked={cooked} onChange={(e) => setCooked(e.target.checked)} /> Takes cooked food (gives it out the same day)
         </label>
+        </div>
+        <div className="form-col">
+        <div>
+          <label>Where is the office?</label>
+          <PinPicker value={pinAt} centre={centre} address={address} onChange={(at) => setCoords(`${at.lat}, ${at.lng}`)} />
+        </div>
         <fieldset style={{ border: "1px solid var(--line)", borderRadius: 12, padding: "10px 12px", margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
           <legend style={{ fontSize: 13, fontWeight: 700, padding: "0 4px" }}>Checks before sending donations</legend>
           <label style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: 0, fontWeight: 500 }}>
@@ -393,6 +399,7 @@ function NgoPanel({ editing, cats, onClose, onSaved }: {
         )}
         {error && <div className="flash bad" role="alert">{error}</div>}
         <button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : start ? "Save changes" : "Add NGO"}</button>
+        </div>
       </form>
     </aside>
   );
@@ -400,6 +407,6 @@ function NgoPanel({ editing, cats, onClose, onSaved }: {
 
 function CheckChip({ done, yes, no }: { done: boolean; yes: string; no: string }) {
   return done
-    ? <span className="chip ok" style={{ height: 20, fontSize: 11 }}>✓ {yes}</span>
-    : <span className="chip" style={{ height: 20, fontSize: 11, background: "var(--warn-bg)", color: "var(--warn)" }}>{no}</span>;
+    ? <span className="chip ok" style={{ minHeight: 20, fontSize: 11 }}>✓ {yes}</span>
+    : <span className="chip" style={{ minHeight: 20, fontSize: 11, background: "var(--warn-bg)", color: "var(--warn)" }}>{no}</span>;
 }

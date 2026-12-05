@@ -70,7 +70,7 @@ export default function Dashboard() {
         </section>
 
         {a && (
-          <section className="grid-kpi">
+          <section className="grid-kpi kpi-row">
             <Kpi label="Donations" value={n(a.donations.total)} sub={`${n(a.donations.last_30_days)} in the last 30 days`} />
             <Kpi label="Delivered to NGOs" value={n(a.donations.by_status.delivered)} sub={`${n(a.donations.delivered_30_days)} in the last 30 days · ${n(a.donations.items_delivered)} items`} />
             <Kpi label="Time to deliver" value={a.donations.avg_hours_to_deliver == null ? "–" : `${a.donations.avg_hours_to_deliver} h`}

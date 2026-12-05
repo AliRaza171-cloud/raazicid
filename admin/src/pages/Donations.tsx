@@ -139,7 +139,7 @@ export default function Donations() {
                   const s = STATUS[d.status];
                   return (
                     <tr key={d.id} className="click" onClick={() => navigate(`/donations/${d.id}`)}>
-                      <td className="muted">{d.ref}</td>
+                      <td className="muted nowrap">{d.ref}</td>
                       <td>
                         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                           {d.photo_url ? <img src={d.photo_url} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover" }} /> : null}

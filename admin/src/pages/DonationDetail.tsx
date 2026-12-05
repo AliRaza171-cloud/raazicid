@@ -256,7 +256,7 @@ export default function DonationDetail() {
             {d.proofs.length > 0 && (
               <section className="card">
                 <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>Proof photos</h2>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
                   {d.proofs.map((p) => (
                     <figure key={p.url + p.kind} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                       <button onClick={() => setZoom(p.url)} aria-label={`Open ${PROOF[p.kind]}`} style={{ padding: 0, border: 0, background: "none", cursor: "zoom-in" }}>

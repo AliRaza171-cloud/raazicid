@@ -436,8 +436,8 @@ function ReasonCard({ r, place, main }: { r: NeedReason; place: string; main: bo
     <div style={{ border: "1px solid var(--line)", borderRadius: 12, padding: "10px 12px", background: main ? "#fafbf9" : "#fff", opacity: r.old ? 0.85 : 1 }}>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
         <span className={`chip ${fresh.cls}`} title={fresh.tip} style={fresh.cls ? { height: 20, fontSize: 11 } : { height: 20, fontSize: 11, background: "var(--warn-bg)", color: "var(--warn)" }}>{fresh.label}</span>
-        {r.strength && <span className="chip wait" title={`${r.points} points`} style={{ height: 20, fontSize: 11 }}>{r.strength[0].toUpperCase() + r.strength.slice(1)} reason</span>}
-        {r.reached === "none" && <span className="chip bad" style={{ height: 20, fontSize: 11 }}>Nobody has helped them yet</span>}
+        {r.strength && <span className="chip wait" title={`${r.points} points`} style={{ minHeight: 20, fontSize: 11 }}>{r.strength[0].toUpperCase() + r.strength.slice(1)} reason</span>}
+        {r.reached === "none" && <span className="chip bad" style={{ minHeight: 20, fontSize: 11 }}>Nobody has helped them yet</span>}
       </div>
       <div style={{ fontWeight: main ? 700 : 600, fontSize: main ? 15 : 14 }}>{r.why}</div>
       {r.quote && <div className="small" style={{ fontStyle: "italic", color: "var(--ink-2)", marginTop: 4 }}>“{r.quote}”</div>}
@@ -531,7 +531,7 @@ function NgoRow({ n, cell, far = false }: { n: NeedNgo; cell: { padding: string;
           <span className={`chip ${n.ban_checked ? "ok" : ""}`} style={n.ban_checked ? { height: 20, fontSize: 11 } : warnChip}>
             {n.ban_checked ? "✓ Not banned" : "Ban list not checked"}
           </span>
-          {n.registration && <span className="chip ok" style={{ height: 20, fontSize: 11 }}>{n.registration}</span>}
+          {n.registration && <span className="chip ok" style={{ minHeight: 20, fontSize: 11 }}>{n.registration}</span>}
         </div>
       </td>
       <td style={{ ...cell, whiteSpace: "nowrap" }}>
@@ -582,7 +582,7 @@ function NeedDetail({ picked, onFind, finding, onClose }: { picked: Picked; onFi
                 <td style={cell}><strong>{r.place ?? picked.place}</strong></td>
                 <td style={{ ...cell, minWidth: 260 }}>
                   {r.why}
-                  {r.reached === "none" && <div><span className="chip bad" style={{ height: 20, fontSize: 11, marginTop: 4 }}>Nobody has helped them yet</span></div>}
+                  {r.reached === "none" && <div><span className="chip bad" style={{ minHeight: 20, fontSize: 11, marginTop: 4 }}>Nobody has helped them yet</span></div>}
                   {r.quote && <div className="small" style={{ fontStyle: "italic", color: "var(--ink-2)", marginTop: 4 }}>“{r.quote}”</div>}
                 </td>
                 <td style={{ ...cell, whiteSpace: "nowrap" }}>{r.date ?? "Now"}</td>
@@ -642,7 +642,7 @@ function NeedDetail({ picked, onFind, finding, onClose }: { picked: Picked; onFi
                     <td colSpan={6} style={{ padding: "10px 10px 6px", background: "var(--bg)" }}>
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                         <strong style={{ fontSize: 15 }}>{pl.place}</strong>
-                        {pl.level > 0 && <span className={`chip lv${pl.level}`} style={{ height: 20, fontSize: 11 }}>{LEVELS[pl.level].label} need</span>}
+                        {pl.level > 0 && <span className={`chip lv${pl.level}`} style={{ minHeight: 20, fontSize: 11 }}>{LEVELS[pl.level].label} need</span>}
                         <span className="small" style={{ marginRight: "auto", color: own > 0 ? "var(--muted)" : "var(--warn)", fontWeight: own > 0 ? 400 : 600 }}>
                           {own > 0
                             ? `${own + pl.more} NGO${own + pl.more === 1 ? "" : "s"} in ${pl.place}${pl.more ? ` (${pl.ngos.length} shown)` : ""}`

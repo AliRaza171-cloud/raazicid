@@ -122,7 +122,7 @@ export default function Seasonal() {
                       <strong>{s.name}</strong>
                       {s.reasons.map((r, j) => (
                         <div key={j} className="small" style={{ color: "var(--ink-2)", marginTop: 2 }}>
-                          <span className={`chip ${r.kind === "need" ? "warn" : "info"}`} style={{ height: 20, marginRight: 6 }}>
+                          <span className={`chip ${r.kind === "need" ? "warn" : "info"}`} style={{ minHeight: 20, marginRight: 6 }}>
                             {r.kind === "need" ? "Need" : "Season"}
                           </span>
                           {r.why}

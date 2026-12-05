@@ -31,7 +31,7 @@ const EVIDENCE: Record<string, (v: unknown) => string | null> = {
 };
 const EVIDENCE_LABEL: Record<string, string> = {
   distance_km: "Distance", speed_kmh: "Speed", minutes: "Pickup to delivery", score: "Rating", comment: "Comment",
-  donations: "In one hour", photo_url: "Photo",
+  donations: "Donations", photo_url: "Photo",
 };
 
 const when = (iso: string) =>
@@ -45,6 +45,7 @@ function FlagCard({ f, onDone }: { f: FraudFlagItem; onDone: (msg: string) => vo
   const sev = SEVERITY[f.severity];
   const evidence = Object.entries(f.evidence).filter(([k]) => k in EVIDENCE).map(([k, v]) => [k, EVIDENCE[k](v)] as const)
     .filter(([, v]) => v);
+  const label = (k: string) => (f.rule_code === "burst" && k === "minutes" ? "Time window" : f.rule_code === "burst" && k === "donations" ? "Donations" : EVIDENCE_LABEL[k]);
   const isRider = f.person?.role === "rider";
 
   const decide = async (action: Action) => {
@@ -102,7 +103,7 @@ function FlagCard({ f, onDone }: { f: FraudFlagItem; onDone: (msg: string) => vo
       {evidence.length > 0 && (
         <dl className="evidence">
           {evidence.map(([k, v]) => (
-            <div key={k}><dt>{EVIDENCE_LABEL[k]}</dt><dd>{v}</dd></div>
+            <div key={k}><dt>{label(k)}</dt><dd>{v}</dd></div>
           ))}
         </dl>
       )}

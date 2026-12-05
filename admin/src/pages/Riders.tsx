@@ -169,7 +169,7 @@ export default function Riders() {
                       <td style={td}>
                         <span className={`chip ${r.documents_count >= 4 ? "ok" : "wait"}`}>{r.documents_count}/4</span>
                       </td>
-                      <td style={td}>{date(r.created_at)}</td>
+                      <td style={{ ...td, whiteSpace: "nowrap" }}>{date(r.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
