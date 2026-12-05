@@ -112,6 +112,7 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [finding, setFinding] = useState<string | null>(null);   // city being searched for NGOs
+  const [tab, setTab] = useState<PanelTab>("overview");
 
   useEffect(() => {
     api<Alert>(`/admin/alerts/${id}`).then(setA).catch((e) => setError(e.message));
@@ -132,7 +133,7 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
 
   if (!a) {
     return (
-      <aside className="card" style={{ flex: "1 1 380px" }}>
+      <aside className="card alert-panel">
         {error ? <div className="flash bad" role="alert">{error}</div> : <p className="muted">Loading…</p>}
       </aside>
     );
@@ -140,126 +141,190 @@ function AlertPanel({ id, cats, onClose, onChanged }: { id: string; cats: Catego
 
   const open = a.status === "unconfirmed" || a.status === "confirmed";
   const figures = Object.entries(a.figures).filter(([, v]) => v > 0);
+  const groups = groupNgos(a.ngos);
+  const tabs: { key: PanelTab; label: string }[] = [
+    { key: "overview", label: "Overview" },
+    { key: "send", label: "What to send" },
+    { key: "amounts", label: "Amounts" },
+    { key: "ngos", label: `NGOs (${groups.length})` },
+    ...(a.status === "confirmed" ? [{ key: "appeals" as PanelTab, label: "Appeals" }] : []),
+  ];
+
+  const findNgos = async (placeId: string, placeName: string) => {
+    setFinding(placeName);
+    try {
+      const r = await api<NgoSearch>("/admin/ngos/search", { method: "POST", body: JSON.stringify({ location_id: placeId }) });
+      onChanged(r.status);
+      api<Alert>(`/admin/alerts/${id}`).then(setA);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setFinding(null);
+    }
+  };
 
   return (
-    <aside className="card" style={{ flex: "1 1 380px", display: "flex", flexDirection: "column", gap: 14 }} aria-label="Alert details">
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-        <div style={{ marginRight: "auto" }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-            <span className={`chip ${SEVERITY[a.severity].chip}`}>{SEVERITY[a.severity].label}</span>
-            <span className={`chip ${ALERT_STATUS[a.status].chip}`}>{ALERT_STATUS[a.status].label}</span>
-            <span className="chip wait">{ALERT_TYPES[a.type]}</span>
+    <aside className="card alert-panel" aria-label="Alert details">
+      <div className="alert-panel-head">
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+          <div style={{ marginRight: "auto" }}>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+              <span className={`chip ${SEVERITY[a.severity].chip}`}>{SEVERITY[a.severity].label}</span>
+              <span className={`chip ${ALERT_STATUS[a.status].chip}`}>{ALERT_STATUS[a.status].label}</span>
+              <span className="chip wait">{ALERT_TYPES[a.type]}</span>
+            </div>
+            <h2 style={{ margin: 0, fontSize: 18 }}>{a.title}</h2>
+            <div className="muted small">
+              {a.places.map((p) => p.name).join(", ") || "Place not known"} · started {date(a.started_at ?? a.created_at)} · found {dateTime(a.created_at)}
+            </div>
           </div>
-          <h2 style={{ margin: 0, fontSize: 18 }}>{a.title}</h2>
-          <div className="muted small">Started {date(a.started_at ?? a.created_at)} · found {dateTime(a.created_at)}</div>
+          <button onClick={onClose} aria-label="Close" style={{ border: 0, background: "none", fontSize: 22, cursor: "pointer", lineHeight: 1 }}>×</button>
         </div>
-        <button onClick={onClose} aria-label="Close" style={{ border: 0, background: "none", fontSize: 22, cursor: "pointer" }}>×</button>
-      </div>
-
-      {a.status === "unconfirmed" && (
-        <div className="flash" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>
-          Found automatically. Open the sources, then confirm it or dismiss it. Unconfirmed alerts count for less on the needs map and donors do not see them.
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {a.status !== "confirmed" && a.status !== "handled" && (
+            <button className="btn small" disabled={busy} onClick={() => status("confirmed", `Confirmed: ${a.title}. Donors can see it now.`)}>Confirm</button>
+          )}
+          {a.status === "unconfirmed" && <button className="btn small danger" disabled={busy} onClick={() => status("dismissed", "Dismissed")}>Dismiss</button>}
+          {a.status === "confirmed" && <button className="btn small ghost" disabled={busy} onClick={() => status("handled", `Marked handled: ${a.title}`)}>Mark handled</button>}
+          {(a.status === "dismissed" || a.status === "handled") && (
+            <button className="btn small ghost" disabled={busy} onClick={() => status("unconfirmed", "Reopened")}>Reopen</button>
+          )}
         </div>
-      )}
-
-      <div>
-        <label style={{ margin: 0 }}>Where</label>
-        {a.places.length ? a.places.map((p) => <div key={p.id}>{p.path.join(" › ")}</div>) : <div className="muted">No place found in the text. Add the alert again by hand with the right place.</div>}
-      </div>
-
-      {a.summary && <p style={{ margin: 0 }}>{a.summary}</p>}
-
-      {figures.length > 0 && (
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          {figures.map(([k, v]) => (
-            <div key={k}><div className="kpi-label">{FIGURES[k] ?? k}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{v.toLocaleString()}</div></div>
+        <div className="panel-tabs" role="tablist" aria-label="Alert sections">
+          {tabs.map((t) => (
+            <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? "on" : ""} onClick={() => setTab(t.key)}>{t.label}</button>
           ))}
         </div>
-      )}
-
-      {a.sources.length > 0 && (
-        <div>
-          <label style={{ margin: 0 }}>Sources</label>
-          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-            {a.sources.map((s, i) => (
-              <li key={i}>
-                {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> : s.title}
-                <span className="muted small">{s.publisher ? ` · ${s.publisher}` : ""}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      </div>
 
       {error && <div className="flash bad" role="alert">{error}</div>}
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {a.status !== "confirmed" && a.status !== "handled" && (
-          <button className="btn" disabled={busy} onClick={() => status("confirmed", `Confirmed: ${a.title}. Donors can see it now.`)}>Confirm</button>
+      <div className="panel-body" role="tabpanel">
+        {tab === "overview" && (
+          <>
+            {a.status === "unconfirmed" && (
+              <div className="flash" style={{ background: "var(--warn-bg)", color: "var(--warn)", fontWeight: 600 }}>
+                Found automatically. Open the sources, then confirm it or dismiss it. Unconfirmed alerts count for less on the needs map and donors do not see them.
+              </div>
+            )}
+            <div>
+              <label style={{ margin: 0 }}>Where</label>
+              {a.places.length ? a.places.map((p) => <div key={p.id}>{p.path.join(" › ")}</div>) : <div className="muted">No place found in the text. Add the alert again by hand with the right place.</div>}
+            </div>
+            {a.summary && <p style={{ margin: 0 }}>{a.summary}</p>}
+            {figures.length > 0 && (
+              <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+                {figures.map(([k, v]) => (
+                  <div key={k}><div className="kpi-label">{FIGURES[k] ?? k}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{v.toLocaleString()}</div></div>
+                ))}
+              </div>
+            )}
+            {a.sources.length > 0 && (
+              <div>
+                <label style={{ margin: 0 }}>Sources</label>
+                <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                  {a.sources.map((s, i) => (
+                    <li key={i}>
+                      {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> : s.title}
+                      <span className="muted small">{s.publisher ? ` · ${s.publisher}` : ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="grid-kpi" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10 }}>
+              <button className="panel-jump" onClick={() => setTab("send")}><b>{a.recommended?.length ?? 0}</b><span>items to send</span></button>
+              <button className="panel-jump" onClick={() => setTab("amounts")}><b>{a.needs.length}</b><span>amounts set</span></button>
+              <button className="panel-jump" onClick={() => setTab("ngos")}><b>{groups.length}</b><span>NGOs nearby</span></button>
+            </div>
+          </>
         )}
-        {a.status === "unconfirmed" && <button className="btn danger" disabled={busy} onClick={() => status("dismissed", "Dismissed")}>Dismiss</button>}
-        {a.status === "confirmed" && <button className="btn ghost" disabled={busy} onClick={() => status("handled", `Marked handled: ${a.title}`)}>Mark handled</button>}
-        {(a.status === "dismissed" || a.status === "handled") && (
-          <button className="btn ghost" disabled={busy} onClick={() => status("unconfirmed", "Reopened")}>Reopen</button>
+
+        {tab === "send" && <Recommended alert={a} editable={open} onSaved={(x) => { setA(x); onChanged("Added to what is needed"); }} />}
+
+        {tab === "amounts" && <NeedsTable alert={a} cats={cats} editable={open} onSaved={(x) => { setA(x); onChanged("Saved what is needed"); }} />}
+
+        {tab === "appeals" && a.status === "confirmed" && <Appeals alert={a} cats={cats} onSent={onChanged} />}
+
+        {tab === "ngos" && (
+          <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <p className="muted small" style={{ margin: 0 }}>
+              Drop donations for this disaster at these NGOs' offices: they give them to the affected families. Only NGOs that take what this
+              disaster needs are listed. <span style={{ color: "var(--urgent)", fontWeight: 700 }}>Red</span> = working in the affected districts (OCHA 3W).
+            </p>
+            {groups.length > 0 ? groups.map((g) => <NgoGroup key={g.name} g={g} />) : (
+              <p className="muted small" style={{ margin: 0 }}>We know no NGO in these places yet.</p>
+            )}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {a.places.slice(0, 3).map((pl) => (
+                <button key={pl.id} className="btn ghost small" disabled={finding !== null} onClick={() => findNgos(pl.id, pl.name)}>
+                  {finding === pl.name ? `Searching near ${pl.name}… (1–3 min)` : `Find NGOs near ${pl.name} on the web`}
+                </button>
+              ))}
+              <Link className="btn ghost small" to="/ngos">All NGOs</Link>
+            </div>
+          </section>
         )}
       </div>
-
-      <Recommended alert={a} editable={open} onSaved={(x) => { setA(x); onChanged("Added to what is needed"); }} />
-
-      <NeedsTable alert={a} cats={cats} editable={open} onSaved={(x) => { setA(x); onChanged("Saved what is needed"); }} />
-
-      {a.status === "confirmed" && <Appeals alert={a} cats={cats} onSent={onChanged} />}
-
-      <section style={{ borderTop: "1px solid var(--line)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-        <div>
-          <h3 style={{ margin: 0, fontSize: 15 }}>NGOs near this disaster</h3>
-          <p className="muted small" style={{ margin: "2px 0 0" }}>Drop donations for this disaster at these NGOs' offices: they give them to the affected families. Only NGOs that take what this disaster needs are listed. Red = working in the affected districts (OCHA 3W). Found automatically when the alert is confirmed.</p>
-        </div>
-        {a.ngos.length > 0 ? (
-          a.ngos.map((n) => (
-            <div key={n.id} style={{ display: "flex", flexDirection: "column", gap: 2, borderLeft: `3px solid ${n.active_here ? "var(--urgent)" : "var(--line)"}`, paddingLeft: 8 }}>
-              <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-                <strong>{n.name}</strong>
-                {n.checked ? <span className="chip ok" style={{ height: 20, fontSize: 11 }}>✓ Checked</span> : null}
-                <span className="muted small">{n.phone ?? ""}</span>
-              </div>
-              <span className="small" style={{ color: n.active_here ? "var(--urgent)" : "var(--ink-2)" }}>{n.why ?? n.city}</span>
-              <span className="small">
-                {n.takes_everything ? "Takes: items not confirmed yet (call them)" : `Takes: ${(n.takes ?? []).join(", ").toLowerCase()}`}
-              </span>
-              <span className="muted small">
-                {n.location_approx ? "Office address not known yet" : n.address}
-                {!n.location_approx && n.lat != null && n.lng != null && (
-                  <> · <a href={`https://www.google.com/maps/dir/?api=1&destination=${n.lat},${n.lng}`} target="_blank" rel="noreferrer">Directions</a></>
-                )}
-              </span>
-              {n.works_text && <span className="muted small">{n.works_text}</span>}
-            </div>
-          ))
-        ) : (
-          <p className="muted small" style={{ margin: 0 }}>We know no NGO in these places yet.</p>
-        )}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {a.places.slice(0, 3).map((pl) => (
-            <button key={pl.id} className="btn ghost small" disabled={finding !== null} onClick={async () => {
-              setFinding(pl.name);
-              try {
-                const r = await api<NgoSearch>("/admin/ngos/search", { method: "POST", body: JSON.stringify({ location_id: pl.id }) });
-                onChanged(r.status);
-                api<Alert>(`/admin/alerts/${id}`).then(setA);
-              } catch (e) {
-                setError((e as Error).message);
-              } finally {
-                setFinding(null);
-              }
-            }}>
-              {finding === pl.name ? `Searching near ${pl.name}… (1–3 min)` : `Find NGOs near ${pl.name} on the web`}
-            </button>
-          ))}
-          <Link className="btn ghost small" to="/ngos">All NGOs</Link>
-        </div>
-      </section>
     </aside>
+  );
+}
+
+type PanelTab = "overview" | "send" | "amounts" | "ngos" | "appeals";
+type AlertNgo = Alert["ngos"][number];
+type NgoGroupT = { name: string; offices: AlertNgo[]; active: boolean; checked: boolean; takes: string[]; works: string | null };
+
+/** One entry per organisation: the same NGO often has offices in several cities (OCHA 3W lists each one). */
+function groupNgos(ngos: AlertNgo[]): NgoGroupT[] {
+  const by = new Map<string, NgoGroupT>();
+  for (const n of ngos) {
+    const g = by.get(n.name) ?? { name: n.name, offices: [], active: false, checked: false, takes: [], works: n.works_text ?? null };
+    g.offices.push(n);
+    g.active ||= !!n.active_here;
+    g.checked ||= !!n.checked;
+    for (const t of n.takes ?? []) if (!g.takes.includes(t)) g.takes.push(t);
+    by.set(n.name, g);
+  }
+  return [...by.values()].sort((x, y) => Number(y.active) - Number(x.active) || Number(y.checked) - Number(x.checked));
+}
+
+function NgoGroup({ g }: { g: NgoGroupT }) {
+  const one = g.offices.length === 1 ? g.offices[0] : null;
+  const takesAll = g.offices.every((o) => o.takes_everything);
+  return (
+    <div className="ngo-row" style={{ borderLeftColor: g.active ? "var(--urgent)" : "var(--line-2)" }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+        <strong>{g.name}</strong>
+        {g.checked ? <span className="chip ok" style={{ height: 20, fontSize: 11 }}>✓ Checked</span> : null}
+        {one?.phone && <span className="muted small">{one.phone}</span>}
+      </div>
+      <span className="small">{takesAll ? "Takes: items not confirmed yet (call them)" : `Takes: ${g.takes.join(", ").toLowerCase()}`}</span>
+      {one ? (
+        <span className="small" style={{ color: one.active_here ? "var(--urgent)" : "var(--ink-2)" }}>
+          {one.why ?? one.city} · {one.location_approx ? <span className="muted">office address not known yet</span> : one.address}
+          {!one.location_approx && one.lat != null && one.lng != null && (
+            <> · <a href={`https://www.google.com/maps/dir/?api=1&destination=${one.lat},${one.lng}`} target="_blank" rel="noreferrer">Directions</a></>
+          )}
+        </span>
+      ) : (
+        <details>
+          <summary className="small" style={{ cursor: "pointer", color: g.active ? "var(--urgent)" : "var(--ink-2)" }}>
+            {g.offices.length} offices: {g.offices.map((o) => o.city).join(", ")}
+          </summary>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }} className="small">
+            {g.offices.map((o) => (
+              <li key={o.id}>
+                <strong>{o.city}</strong>{o.phone ? ` · ${o.phone}` : ""} · {o.location_approx ? <span className="muted">address not known yet</span> : o.address}
+                {!o.location_approx && o.lat != null && o.lng != null && (
+                  <> · <a href={`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`} target="_blank" rel="noreferrer">Directions</a></>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {g.works && <span className="muted small">{g.works}</span>}
+    </div>
   );
 }
 

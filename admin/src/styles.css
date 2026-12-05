@@ -135,3 +135,29 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); 
 .evidence dt { color: var(--muted); font-size: 12px; font-weight: 600; }
 .evidence dd { margin: 0; font-weight: 600; word-break: break-word; }
 .stars { color: #f2a600; letter-spacing: 1px; }
+
+/* ---------- Fixed sidebar on wide screens; tidy disaster alert panel ---------- */
+.alert-panel { flex: 1 1 380px; display: flex; flex-direction: column; gap: 14px; padding: 0; }
+.alert-panel > p, .alert-panel > .flash { margin: 0 18px; }
+.alert-panel > p:first-child { margin-top: 18px; margin-bottom: 18px; }
+.alert-panel-head { position: sticky; top: 0; z-index: 2; background: #fff; padding: 18px 18px 0; display: flex; flex-direction: column; gap: 12px;
+  border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+.panel-tabs { display: flex; gap: 2px; overflow-x: auto; margin: 0 -6px; }
+.panel-tabs button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); padding: 9px 8px;
+  border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+.panel-tabs button:hover { color: var(--ink); }
+.panel-tabs button.on { color: var(--green-700); border-bottom-color: var(--green-700); }
+.panel-body { display: flex; flex-direction: column; gap: 14px; padding: 0 18px 18px; }
+.panel-body > section { border-top: 0 !important; padding-top: 0 !important; }
+.panel-jump { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: #fafbf9; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.panel-jump:hover { border-color: var(--green-700); }
+.panel-jump b { font-size: 22px; }
+.panel-jump span { font-size: 12px; color: var(--muted); }
+.ngo-row { display: flex; flex-direction: column; gap: 3px; border-left: 3px solid var(--line-2); padding: 2px 0 2px 10px; }
+
+@media (min-width: 1000px) {
+  .shell { flex-wrap: nowrap; }
+  .shell-side { flex: 0 0 248px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .alert-panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+}
