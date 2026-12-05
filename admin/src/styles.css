@@ -205,3 +205,16 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); 
   .topbar { padding: 14px 16px; }
   .page { padding: 16px 16px 32px; }
 }
+
+/* Donation page: decision panel (choose NGO / rider) */
+.decide-panel { flex: 1 1 360px; display: flex; flex-direction: column; gap: 14px; }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px; margin: 0; border-radius: 10px; cursor: pointer; font-weight: 400;
+  border: 1px solid var(--line-2); background: #fff; }
+.choice:hover { border-color: var(--green-700); }
+.choice.on { border: 2px solid var(--green-700); background: var(--green-50); padding: 11px; }
+.link-btn { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--green-700); cursor: pointer; text-align: left; }
+.link-btn:disabled { color: var(--muted); cursor: default; }
+.decide-footer { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* the Accept / Reject bar stays at the bottom of the screen while a long list of choices scrolls past */
+.decide-footer { position: sticky; bottom: 0; z-index: 1; background: #fff; margin: 0 -18px -18px; padding: 12px 18px 18px;
+  border-radius: 0 0 var(--radius) var(--radius); }

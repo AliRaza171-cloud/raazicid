@@ -31,6 +31,7 @@ export default function DonationDetail() {
   const [riderId, setRiderId] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(() => {
     api<Donation>(`/donations/${id}`)
@@ -144,6 +145,11 @@ export default function DonationDetail() {
 
   const s = STATUS[d.status];
   const u = urgencyChip(d.urgency_score);
+  // The backend sorts NGOs best first (disaster area, checked, nearest): show the top few, the rest on request
+  const chosen = options?.find((o) => o.id === ngoId) ?? null;
+  const shownOptions = !options ? [] : showAll ? options
+    : options.slice(0, SUGGESTED).concat(chosen && options.indexOf(chosen) >= SUGGESTED ? [chosen] : []);
+  const hiddenCount = options && !showAll ? options.length - shownOptions.length : 0;
   return (
     <>
       <PageHeader title={d.title} sub={`${d.ref} · created ${dateTime(d.created_at)}`}>
@@ -302,7 +308,7 @@ export default function DonationDetail() {
           </div>
 
           {/* Right: decision */}
-          <aside className="card" style={{ flex: "1 1 340px", display: "flex", flexDirection: "column", gap: 14 }}>
+          <aside className="card decide-panel">
             {d.status === "in_review" ? (
               <>
                 <div>
@@ -317,48 +323,29 @@ export default function DonationDetail() {
                   </div>
                 ) : (
                   <div role="radiogroup" aria-label="NGO" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {options.map((o) => (
-                      <label
-                        key={o.id}
-                        style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: 12, margin: 0, borderRadius: 10, cursor: "pointer", fontWeight: 400,
-                          border: ngoId === o.id ? "2px solid var(--green-700)" : "1px solid var(--line-2)", background: ngoId === o.id ? "var(--green-50)" : "#fff" }}
-                      >
-                        <input type="radio" name="ngo" value={o.id} checked={ngoId === o.id} onChange={() => setNgoId(o.id)} style={{ marginTop: 3 }} />
-                        <span style={{ flex: 1 }}>
-                          <strong style={{ color: "var(--ink)" }}>{o.name}</strong>
-                          <span className="muted small" style={{ display: "block" }}>
-                            {o.address} · {o.location_path.slice(-2).join(", ")}{o.phone ? ` · ${o.phone}` : ""}
-                          </span>
-                          <span className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                            <span className={`chip ${o.match === "same_area" || o.match === "same_city" ? "ok" : "wait"}`}>{MATCH[o.match]}</span>
-                            <span className="chip wait">{o.location_approx ? "distance not known" : `${o.distance_km} km`}</span>
-                            <span className="chip wait">{o.items_30d} donations / 30 days</span>
-                            {o.found_by === "web_search" && <span className="chip wait" title="Found by web search: call them first">From the web</span>}
-                            {o.found_by === "openstreetmap" && <span className="chip wait" title="Found on OpenStreetMap: call them first">From the map</span>}
-                            {o.found_by === "ocha_3w" && <span className="chip wait" title="From OCHA 3W: office address not known, call them first">From OCHA 3W</span>}
-                            {o.found_by === "import" && <span className="chip wait" title="From your imported list: call them first">From your list</span>}
-                            {o.phone_confirmed && o.ban_checked
-                              ? <span className="chip ok">✓ Checked</span>
-                              : <span className="chip" style={{ background: "var(--warn-bg)", color: "var(--warn)" }}>{!o.ban_checked ? "Banned lists not checked" : "Not called yet"}</span>}
-                          </span>
-                          {o.disaster && <span className="small" style={{ display: "block", marginTop: 4, color: "var(--urgent)", fontWeight: 700 }}>{o.disaster}</span>}
-                          {o.works_text && <span className="small" style={{ display: "block", marginTop: 2, color: "var(--info)" }}>{o.works_text}</span>}
-                          {o.source_url && <a className="small" href={o.source_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Where we found it</a>}
-                        </span>
-                      </label>
-                    ))}
+                    {shownOptions.map((o) => <NgoChoice key={o.id} o={o} on={ngoId === o.id} pick={() => setNgoId(o.id)} />)}
+                    {hiddenCount > 0 && (
+                      <button className="btn ghost small" onClick={() => setShowAll(true)}>
+                        Show {hiddenCount} more NGO{hiddenCount > 1 ? "s" : ""} (further away or not checked yet)
+                      </button>
+                    )}
+                    {showAll && options.length > SUGGESTED && (
+                      <button className="btn ghost small" onClick={() => setShowAll(false)}>Show only the suggested ones</button>
+                    )}
                   </div>
                 )}
-                <button className="btn ghost" disabled={searching} onClick={searchWeb}>
-                  {searching ? `Searching the web for NGOs in ${city}… (1–3 min)` : `Search the web for NGOs in ${city}`}
+                <button className="link-btn" disabled={searching} onClick={searchWeb}>
+                  {searching ? `Searching the web for NGOs in ${city}… (1–3 min)` : `Not the right NGO? Search the web for NGOs in ${city}`}
                 </button>
-                <button className="btn" disabled={busy || !ngoId} onClick={accept}>
-                  {busy && !rejecting ? "Saving…" : "Accept and send to this NGO"}
-                </button>
-
-                {!rejecting ? (
-                  <button className="btn danger" onClick={() => setRejecting(true)}>Reject</button>
-                ) : (
+                <div className="decide-footer">
+                  {chosen && <div className="small muted">Send to: <strong style={{ color: "var(--ink)" }}>{chosen.name}</strong></div>}
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button className="btn" style={{ flex: 1 }} disabled={busy || !ngoId} onClick={accept}>
+                      {busy && !rejecting ? "Saving…" : "Accept and send"}
+                    </button>
+                    {!rejecting && <button className="btn danger" onClick={() => setRejecting(true)}>Reject</button>}
+                  </div>
+                {rejecting && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <label htmlFor="reason" style={{ margin: 0 }}>Reason (the donor sees this)</label>
                     <textarea id="reason" className="input" style={{ height: 80, padding: 10, resize: "vertical" }} maxLength={500}
@@ -369,6 +356,7 @@ export default function DonationDetail() {
                     </div>
                   </div>
                 )}
+                </div>
               </>
             ) : d.status === "accepted" ? (
               <>
@@ -383,8 +371,7 @@ export default function DonationDetail() {
                 ) : (
                   <div role="radiogroup" aria-label="Rider" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {riders.map((r) => (
-                      <label key={r.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: 12, margin: 0, borderRadius: 10, cursor: "pointer", fontWeight: 400,
-                        border: riderId === r.id ? "2px solid var(--green-700)" : "1px solid var(--line-2)", background: riderId === r.id ? "var(--green-50)" : "#fff" }}>
+                      <label key={r.id} className={`choice${riderId === r.id ? " on" : ""}`}>
                         <input type="radio" name="rider" checked={riderId === r.id} onChange={() => setRiderId(r.id)} style={{ marginTop: 3 }} />
                         <span style={{ flex: 1 }}>
                           <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -412,8 +399,10 @@ export default function DonationDetail() {
                     ))}
                   </div>
                 )}
-                <button className="btn" disabled={busy || !riderId} onClick={assign}>{busy ? "Saving…" : "Assign rider"}</button>
-                <p className="muted small" style={{ margin: 0 }}>The donor can still cancel until a rider is assigned.</p>
+                <div className="decide-footer">
+                  <button className="btn" disabled={busy || !riderId} onClick={assign}>{busy ? "Saving…" : "Assign rider"}</button>
+                  <p className="muted small" style={{ margin: 0 }}>The donor can still cancel until a rider is assigned.</p>
+                </div>
               </>
             ) : (d.status === "rider_assigned" || d.status === "picked_up") && d.job ? (
               <>
@@ -462,5 +451,39 @@ export default function DonationDetail() {
         )}
       </main>
     </>
+  );
+}
+
+const SUGGESTED = 4;
+const FOUND: Record<string, string> = { web_search: "From the web", openstreetmap: "From OpenStreetMap", ocha_3w: "From OCHA 3W", import: "From your list", admin: "Added by admin" };
+
+/** One NGO to choose: name, one line of facts, one check chip, and the disaster or 3W note when there is one. */
+function NgoChoice({ o, on, pick }: { o: NgoOption; on: boolean; pick: () => void }) {
+  const checked = o.phone_confirmed && o.ban_checked;
+  const facts = [
+    o.location_path.slice(-1)[0],
+    o.location_approx ? "distance not known" : `${o.distance_km} km away`,
+    `${o.items_30d} donation${o.items_30d === 1 ? "" : "s"} in 30 days`,
+    FOUND[o.found_by] ?? null,
+  ].filter(Boolean).join(" · ");
+  return (
+    <label className={`choice${on ? " on" : ""}`}>
+      <input type="radio" name="ngo" value={o.id} checked={on} onChange={pick} style={{ marginTop: 3 }} />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <strong style={{ color: "var(--ink)", flex: 1 }}>{o.name}</strong>
+          {checked
+            ? <span className="chip ok">✓ Checked</span>
+            : <span className="chip warn" title={!o.ban_checked ? "Banned lists not checked" : "Not called yet"}>Not checked</span>}
+        </span>
+        <span className="small" style={{ display: "block", color: "var(--ink-2)", marginTop: 2 }}>{facts}</span>
+        <span className="muted small" style={{ display: "block" }}>
+          {o.location_approx ? "Office address not known yet: call first" : o.address}{o.phone ? ` · ${o.phone}` : ""}
+          {o.source_url && <> · <a href={o.source_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>source</a></>}
+        </span>
+        {o.disaster && <span className="small" style={{ display: "block", marginTop: 4, color: "var(--urgent)", fontWeight: 700 }}>{o.disaster}</span>}
+        {o.works_text && on && <span className="small" style={{ display: "block", marginTop: 2, color: "var(--info)" }}>{o.works_text}</span>}
+      </span>
+    </label>
   );
 }
