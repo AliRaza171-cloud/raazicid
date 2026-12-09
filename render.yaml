@@ -1,4 +1,4 @@
-# Render Blueprint: creates the RAAZICID backend (API) and the admin website.
+# Render Blueprint: creates the RAAZICID backend (API). The admin website is hosted on Vercel (see admin/vercel.json).
 # Render dashboard > New > Blueprint > pick this repo. Secrets (sync: false) are typed into Render, never into Git.
 services:
   - type: web
@@ -19,7 +19,7 @@ services:
         sync: false
       - key: JWT_SECRET            # a NEW long random secret, not the one on your laptop
         generateValue: true
-      - key: CORS_ORIGINS          # the admin website's address, e.g. https://raazicid-admin.onrender.com
+      - key: CORS_ORIGINS          # the admin website's Vercel address, e.g. https://raazicid-admin.vercel.app
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
@@ -33,18 +33,3 @@ services:
         sync: false
       - key: ENABLE_EMBEDDINGS     # no model download on the small free server; the need finder uses keyword search
         value: "false"
-
-  - type: web
-    name: raazicid-admin
-    runtime: static
-    rootDir: admin
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    autoDeploy: true
-    envVars:
-      - key: VITE_API_URL          # the API's address + /api/v1, e.g. https://raazicid-api.onrender.com/api/v1
-        sync: false
-    routes:
-      - type: rewrite              # every page (/donations/12, /riders ...) loads the React app
-        source: /*
-        destination: /index.html
