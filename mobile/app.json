@@ -19,7 +19,20 @@
     "plugins": [
       "expo-secure-store",
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RAAZICID uses your location to set the pickup address and, for riders, to record pickup and delivery."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RAAZICID uses your photos so you can add pictures of your donation.",
+          "cameraPermission": "RAAZICID uses the camera to photograph donations and delivery proof."
+        }
+      ]
     ]
   }
 }
