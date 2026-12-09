@@ -1,0 +1,35 @@
+# Render Blueprint: creates the RAAZICID backend (API). The admin website is hosted on Vercel (see admin/vercel.json).
+# Render dashboard > New > Blueprint > pick this repo. Secrets (sync: false) are typed into Render, never into Git.
+services:
+  - type: web
+    name: raazicid-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ENV
+        value: production
+      - key: DATABASE_URL          # Neon connection string (postgresql+psycopg://...)
+        sync: false
+      - key: JWT_SECRET            # a NEW long random secret, not the one on your laptop
+        generateValue: true
+      - key: CORS_ORIGINS          # the admin website's Vercel address, e.g. https://raazicid-admin.vercel.app
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: OPENAI_API_KEY        # or ANTHROPIC_API_KEY; leave empty if you don't use AI features online
+        sync: false
+      - key: HDX_EMAIL
+        sync: false
+      - key: ENABLE_EMBEDDINGS     # no model download on the small free server; the need finder uses keyword search
+        value: "false"
